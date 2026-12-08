@@ -1,6 +1,8 @@
 import * as $ from "jquery";
+import { getPrefectureId } from "./prefectures";
 
 interface City {
+  id: string;
   name: string;
   lat: number;
   lon: number;
@@ -34,7 +36,6 @@ interface RawDailyReport {
   };
 
 export class Weather {
-  readonly YAHOO_APPLICATION_ID = 'J17Tyuixg65goAW301d5vBkBWtO9gLQsJnC0Y7OyJJk96wumaSU2U3odNwj5PdIU1A--';
   readonly newCities = Cities;
 
   public getLastCityName() {
@@ -47,7 +48,7 @@ export class Weather {
 
   public async getCurrentPosition(): Promise<GeolocationPosition> {
     return new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject)
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 });
     })
   }
 
@@ -68,47 +69,16 @@ export class Weather {
   }
 
   public async getCityFromLatLon(lat: number, lon: number): Promise<City> {
-    let self = this;
-    let params = $.param({
-      lat,
-      lon,
-      output: 'json',
-      appid: self.YAHOO_APPLICATION_ID,
-    });
-
-    const res = await self.ajaxByProxy(`http://reverse.search.olp.yahooapis.jp/OpenLocalPlatform/V1/reverseGeoCoder?${params}`);
-
-    const nameGot = res.Feature[0].Property.AddressElement[0].Name;
-    const city = Cities.find(c => c.name === nameGot);
+    const id = await getPrefectureId(lat, lon);
+    const city = Cities.find(candidate => candidate.id === id);
     if (!city) {
-      throw new Error(`Unexpected prefName: ${nameGot}`);
+      throw new Error('Could not determine a prefecture for the current location');
     }
     return city;
   }
 
-  public async getStatusCodeFromLatLon(lat: number, lon: number) {
-    let self = this;
-    let params = $.param({
-      lat,
-      lon,
-      output: 'json',
-      appid: self.YAHOO_APPLICATION_ID,
-    });
-
-    const res = await self.ajaxByProxy(`http://reverse.search.olp.yahooapis.jp/OpenLocalPlatform/V1/reverseGeoCoder?${params}`);
-    return res.Feature[0].Property.AddressElement[0].Name;
-  }
-
   public getCityByCityName(name: string): City | undefined {
     return Cities.find(c => c.name === name);
-  }
-
-  private async ajaxByProxy(url: string) {
-    return await $.ajax({
-        type: 'GET',
-        url: `/proxy/${encodeURIComponent(url)}`,
-        dataType: 'json',
-      });
   }
 
   // 最新の天気を返します．今日か明日．

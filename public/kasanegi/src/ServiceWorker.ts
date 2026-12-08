@@ -1,6 +1,6 @@
 // declare var self: any;
 
-const CACHE_NAME = 'kasanegi-v6';
+const CACHE_NAME = 'kasanegi-v7';
 
 const urlsToCache = [
   '/',
@@ -49,7 +49,6 @@ const urlsToCache = [
   '/images/weather-sunny.png',
   '/images/weather-thunder.png',
   '/images/weather-thunderstorm.png',
-  '/images/yahoo.gif',
 ].map((path) => '/kasanegi' + path);
 
 self.addEventListener('install', function(event: any) {
