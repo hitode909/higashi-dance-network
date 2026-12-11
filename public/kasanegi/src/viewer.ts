@@ -178,21 +178,24 @@ export class Viewer {
   }
 
   public async getCurrentPositionAndPrint() {
-    let self = this;
-
+    const button = $('#reset-city').prop('disabled', true);
+    this.hideFirstTimeGuide();
     $('#indicator').show();
-    $('#result').hide();
 
     try {
-      const city = await self.weather.getCurrentCity();
-      let cityName = city.name;
-
-      $('#city-selector').val(cityName);
-
-      return self.printWeather();
+      const city = await this.weather.getCurrentCity();
+      $('#city-selector').val(city.name);
+      await this.printWeather();
     } catch (error) {
       console.error(error);
-      alert('通信時にエラーが発生しました．時間をおいて試してみてください．');
+      $('#indicator').hide();
+      const message = error && error.code === 1
+        ? '位置情報の利用が許可されていません。地域を手動で選択してください。'
+        : '現在地から地域を特定できませんでした。地域を手動で選択してください。';
+      alert(message);
+      $('#city-selector').trigger('focus');
+    } finally {
+      button.prop('disabled', false);
     }
   }
 
@@ -209,8 +212,14 @@ export class Viewer {
     let city = this.weather.getCityByCityName(cityName);
     if (city) {
       this.weather.setLastCityName(cityName);
-      const report = await this.weather.getWeatherReportForCity(city);
-      self.printWeatherResult(cityName, report);
+      try {
+        const report = await this.weather.getWeatherReportForCity(city);
+        self.printWeatherResult(cityName, report);
+      } catch (error) {
+        console.error(error);
+        $('#indicator').hide();
+        alert('天気予報を取得できませんでした。時間をおいて再度お試しください。');
+      }
     } else {
       self.printFirstTimeGuide();
     }
